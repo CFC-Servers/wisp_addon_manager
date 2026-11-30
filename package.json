@@ -23,7 +23,7 @@
     "@octokit/rest": "^20.0.1",
     "diff": "^7.0.0",
     "typescript": "^5.1.6",
-    "wispjs": "github:CFC-Servers/wispjs",
+    "wispjs": "^3.2.0",
     "yaml": "^2.3.2"
   },
   "devDependencies": {
