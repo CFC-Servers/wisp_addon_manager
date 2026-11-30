@@ -152,7 +152,8 @@ const cloneAddons = async (wisp, desiredAddons, privacyMap) => {
  */
 const errorsTriggeringReclone = {
     "No merge base found": true,
-    "Unknown Error. Try again later.": true
+    "Unknown Error. Try again later.": true,
+    "not_fast_forward": true
 };
 const updateAddon = async (wisp, addon) => {
     let pullResult;
@@ -171,15 +172,21 @@ const updateAddon = async (wisp, addon) => {
                 throw (e);
             }
             else {
-                logger.info(`'${errorMessage}' on nonstandared branch pull - deleting and recloning`, addon.path);
-                // Delete and reclone
-                await wisp.api.Filesystem.DeleteFiles([addon.path]);
-                await wisp.socket.Git.clone(addon.url, "/garrysmod/addons", addon.branch);
-                if (addon.name !== addon.repo) {
-                    logger.info(`Recloned a broken repo that has a custom name: ${addon.url} wants to be at ${addon.name}`);
-                    await wisp.api.Filesystem.RenameFile(`/garrysmod/addons/${addon.repo}`, `/garrysmod/addons/${addon.name}`);
+                logger.info(`'${errorMessage}' on nonstandared branch pull - force pulling`, addon.path);
+                try {
+                    pullResult = await wisp.socket.Git.pull(addon.path, 10000, true);
+                    logger.info("Got force pull result:", pullResult);
                 }
-                pullResult = await wisp.socket.Git.pull(addon.path);
+                catch (forcePullError) {
+                    logger.info(`Force pull failed: ${errorToMessage(forcePullError)} - deleting and recloning`, addon.path);
+                    await wisp.api.Filesystem.DeleteFiles([addon.path]);
+                    await wisp.socket.Git.clone(addon.url, "/garrysmod/addons", addon.branch);
+                    if (addon.name !== addon.repo) {
+                        logger.info(`Recloned a broken repo that has a custom name: ${addon.url} wants to be at ${addon.name}`);
+                        await wisp.api.Filesystem.RenameFile(`/garrysmod/addons/${addon.repo}`, `/garrysmod/addons/${addon.name}`);
+                    }
+                    pullResult = await wisp.socket.Git.pull(addon.path);
+                }
             }
         }
         else {

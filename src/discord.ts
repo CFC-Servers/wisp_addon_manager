@@ -145,18 +145,34 @@ export interface FailureMap {
   create: AddonCreateFailure[]
 }
 
-const sendWebhook = async (webhook: string, embeds: Embed[], content: string) => {
+const WEBHOOK_SEND_ATTEMPTS = 3
+
+const sendWebhook = async (webhook: string, embeds: Embed[], content: string): Promise<boolean> => {
   const body = JSON.stringify({ embeds, content })
   const headers = new Headers({ "Content-Type": "application/json" })
 
-  const response = await fetch(webhook, { method: "POST", body, headers })
-  if (!response.ok) {
-    console.error("Failed to send webhook", response.statusText, response.status, await response.text())
-  } else {
-    console.log(`Webhook sent (${response.status}, ${embeds.length} embed(s))`)
+  for (let attempt = 1; attempt <= WEBHOOK_SEND_ATTEMPTS; attempt++) {
+    // wait=true makes Discord return the stored message, so embeds it silently dropped are detected
+    const response = await fetch(`${webhook}?wait=true`, { method: "POST", body, headers })
+
+    if (!response.ok) {
+      console.error("Failed to send webhook", response.statusText, response.status, await response.text())
+    } else {
+      const message = await response.json().catch(() => null)
+      const stored = message?.embeds?.length ?? 0
+
+      if (stored === embeds.length) {
+        console.log(`Webhook sent (${stored} embed(s) stored)`)
+        return true
+      }
+
+      console.error(`Webhook stored ${stored} embed(s), expected ${embeds.length}`)
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, attempt * 1000))
   }
 
-  return response.ok
+  return false
 }
 
 export const generateUpdateWebhook = async (changes: ChangeMap, alertWebhook: string, serverName: string) => {
