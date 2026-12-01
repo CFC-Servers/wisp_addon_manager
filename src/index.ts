@@ -406,7 +406,7 @@ const findBadBranches = (toUpdate: InstalledAddon[], remoteGitInfo: AddonRemoteG
     })
 }
 
-async function manageAddons(wisp: any, serverName: string, ghPAT: string, alertWebhook: string, failureWebhook: string, controlFile?: string) {
+async function manageAddons(wisp: any, serverName: string, ghPAT: string, alertWebhook: string, failureWebhook: string, controlFile?: string): Promise<FailureMap> {
   logger.info("Connected to Wisp - getting tracked addons")
   const installedAddons = await getTrackedAddons(wisp)
 
@@ -488,6 +488,8 @@ async function manageAddons(wisp: any, serverName: string, ghPAT: string, alertW
 
   await generateUpdateWebhook(allChanges, alertWebhook, serverName)
   await generateFailureWebhook(allFailures, failureWebhook, serverName)
+
+  return allFailures
 }
 
 export type ManageAddonsConfig = {
@@ -502,7 +504,7 @@ export type ManageAddonsConfig = {
   serverConfig?: string;
 }
 
-export async function ManageAddons(config: ManageAddonsConfig) {
+export async function ManageAddons(config: ManageAddonsConfig): Promise<FailureMap> {
   const {
     domain, uuid, serverName,
     token, ghPAT, alertWebhook,
@@ -512,13 +514,17 @@ export async function ManageAddons(config: ManageAddonsConfig) {
 
   const wisp = new WispInterface(domain, uuid, token, ghPAT)
 
+  let failures: FailureMap
+
   try {
-    await manageAddons(wisp, serverName, ghPAT, alertWebhook, failureWebhook, controlFile)
+    failures = await manageAddons(wisp, serverName, ghPAT, alertWebhook, failureWebhook, controlFile)
     await buildCurrentGitInfo(wisp) // Update the gitinfo file now that we're done
     await updateServerConfig(wisp, failureWebhook, serverName, serverConfig)
     logger.info("manageAddons done, disconnecting from Wisp...")
     await wisp.disconnect()
     logger.info("Disconnected from Wisp - done!")
+
+    return failures
   } catch (e) {
     logger.error(e)
     logger.info("manageAddons errored, disconnecting from Wisp...")

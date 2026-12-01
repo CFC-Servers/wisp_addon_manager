@@ -1,3 +1,4 @@
+import type { FailureMap } from "./discord.js";
 export type ManageAddonsConfig = {
     domain: string;
     uuid: string;
@@ -9,4 +10,4 @@ export type ManageAddonsConfig = {
     controlFile?: string;
     serverConfig?: string;
 };
-export declare function ManageAddons(config: ManageAddonsConfig): Promise<void>;
+export declare function ManageAddons(config: ManageAddonsConfig): Promise<FailureMap>;

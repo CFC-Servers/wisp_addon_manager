@@ -55,7 +55,7 @@ const chunkEmbeds = (embeds: Embed[]): Embed[][] => {
 
 const getLinkForAddon = (addon: InstalledAddon | DesiredAddon) => {
   const url = `${addon.url.replace(".git", "")}/tree/${addon.branch}`
-  return `[**${addon.name}**](${url})`
+  return `[**${addon.name || addon.repo}**](${url})`
 }
 
 const formatCommit = (commit: CommitDTO, isPrivate: boolean, maskURL: string): string => {

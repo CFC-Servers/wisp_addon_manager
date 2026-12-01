@@ -33,7 +33,7 @@ const chunkEmbeds = (embeds) => {
 };
 const getLinkForAddon = (addon) => {
     const url = `${addon.url.replace(".git", "")}/tree/${addon.branch}`;
-    return `[**${addon.name}**](${url})`;
+    return `[**${addon.name || addon.repo}**](${url})`;
 };
 const formatCommit = (commit, isPrivate, maskURL) => {
     const mask = (text) => text.replace(/[^ ]/g, "❚");

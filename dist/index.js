@@ -407,17 +407,20 @@ async function manageAddons(wisp, serverName, ghPAT, alertWebhook, failureWebhoo
     logger.info("Finished");
     await generateUpdateWebhook(allChanges, alertWebhook, serverName);
     await generateFailureWebhook(allFailures, failureWebhook, serverName);
+    return allFailures;
 }
 export async function ManageAddons(config) {
     const { domain, uuid, serverName, token, ghPAT, alertWebhook, failureWebhook, controlFile, serverConfig } = config;
     const wisp = new WispInterface(domain, uuid, token, ghPAT);
+    let failures;
     try {
-        await manageAddons(wisp, serverName, ghPAT, alertWebhook, failureWebhook, controlFile);
+        failures = await manageAddons(wisp, serverName, ghPAT, alertWebhook, failureWebhook, controlFile);
         await buildCurrentGitInfo(wisp); // Update the gitinfo file now that we're done
         await updateServerConfig(wisp, failureWebhook, serverName, serverConfig);
         logger.info("manageAddons done, disconnecting from Wisp...");
         await wisp.disconnect();
         logger.info("Disconnected from Wisp - done!");
+        return failures;
     }
     catch (e) {
         logger.error(e);
